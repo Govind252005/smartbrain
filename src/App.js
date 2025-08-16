@@ -119,24 +119,46 @@ class App extends Component {
       
       // Wait for image to load completely before calculating
       if (!image || !image.complete || image.naturalHeight === 0) {
+        console.log('Image not ready for calculation, retrying...');
+        // Retry after a short delay
+        setTimeout(() => {
+          const retryBoxes = this.calculateFaceLocations(data);
+          if (retryBoxes.length > 0) {
+            this.displayFaceBoxes(retryBoxes);
+          }
+        }, 500);
         return [];
       }
       
-      const width = Number(image.width);
-      const height = Number(image.height);
+      // Get actual displayed dimensions
+      const displayWidth = image.offsetWidth || image.clientWidth;
+      const displayHeight = image.offsetHeight || image.clientHeight;
       
-      // Calculate coordinates for all detected faces with optimized math
+      console.log('Image dimensions:', {
+        natural: { width: image.naturalWidth, height: image.naturalHeight },
+        displayed: { width: displayWidth, height: displayHeight }
+      });
+      
+      // Calculate coordinates for all detected faces with proper scaling
       const boxes = regions.map((region, index) => {
         const box = region.region_info.bounding_box;
         
-        return {
+        // Calculate face box coordinates based on displayed image size
+        const faceBox = {
           id: index + 1,
-          leftCol: box.left_col * width,
-          topRow: box.top_row * height,
-          width: (box.right_col - box.left_col) * width,
-          height: (box.bottom_row - box.top_row) * height,
+          leftCol: box.left_col * displayWidth,
+          topRow: box.top_row * displayHeight,
+          width: (box.right_col - box.left_col) * displayWidth,
+          height: (box.bottom_row - box.top_row) * displayHeight,
           confidence: region.value || 0
         };
+        
+        console.log(`Face ${index + 1}:`, {
+          boundingBox: box,
+          calculated: faceBox
+        });
+        
+        return faceBox;
       });
       
       return boxes;
@@ -201,29 +223,58 @@ class App extends Component {
       boxes: [] // Clear previous boxes immediately
     });
     
-    // Preload the image for faster display
+    // Enhanced image preloading with better error handling
+    this.preloadAndDetect(imageUrl);
+  }
+
+  preloadAndDetect = (imageUrl) => {
     const img = new Image();
-    img.crossOrigin = "anonymous";
-    img.onload = () => {
-      // Image is loaded, proceed with API call
+    
+    // Set up loading timeout
+    const loadTimeout = setTimeout(() => {
+      console.log('Image loading timeout, proceeding with detection anyway...');
       this.performFaceDetection(imageUrl);
+    }, 8000);
+    
+    img.onload = () => {
+      clearTimeout(loadTimeout);
+      console.log('Image preloaded successfully:', {
+        naturalWidth: img.naturalWidth,
+        naturalHeight: img.naturalHeight,
+        src: imageUrl
+      });
+      
+      // Small delay to ensure DOM updates
+      setTimeout(() => {
+        this.performFaceDetection(imageUrl);
+      }, 300);
     };
+    
     img.onerror = () => {
-      // Image failed to load, try without crossOrigin
-      console.log('Image failed with CORS, trying without crossOrigin...');
+      clearTimeout(loadTimeout);
+      console.log('Image preload failed, trying without CORS...');
+      
+      // Try without crossOrigin
       const imgFallback = new Image();
       imgFallback.onload = () => {
-        this.performFaceDetection(imageUrl);
+        console.log('Image loaded without CORS');
+        setTimeout(() => {
+          this.performFaceDetection(imageUrl);
+        }, 300);
       };
       imgFallback.onerror = () => {
+        console.log('Image completely failed to load');
         this.setState({ 
           isLoading: false,
           boxes: []
         });
-        alert('Failed to load image. Please try a different image URL or check if the image is publicly accessible.');
+        alert('Failed to load image. Please check:\n\n• The URL is correct\n• The image is publicly accessible\n• The server allows cross-origin requests\n\nTry a different image URL.');
       };
       imgFallback.src = imageUrl;
     };
+    
+    // Try with CORS first for better compatibility
+    img.crossOrigin = "anonymous";
     img.src = imageUrl;
   }
   
@@ -281,7 +332,10 @@ class App extends Component {
     try {
       console.log('Processing image with Clarifai API:', imageUrl);
       
-      // First try the Clarifai API
+      // Wait for image to be properly loaded first
+      await this.waitForImageLoad(imageUrl);
+      
+      // First try the Clarifai API with direct connection (no proxy in production)
       const requestPayload = {
         "user_app_id": {
           "user_id": USER_ID,
@@ -306,18 +360,30 @@ class App extends Component {
         body: JSON.stringify(requestPayload)
       };
 
-      // Use the proxy we set up to avoid CORS issues
-      const apiUrl = `/api/clarifai/v2/models/${MODEL_ID}/versions/${MODEL_VERSION_ID}/outputs`;
-
+      // Try direct API call first, then fallback to proxy
+      let apiUrl = `https://api.clarifai.com/v2/models/${MODEL_ID}/versions/${MODEL_VERSION_ID}/outputs`;
+      
       // Add timeout to fetch request
       const timeoutPromise = new Promise((_, reject) =>
-        setTimeout(() => reject(new Error('Request timeout')), 10000)
+        setTimeout(() => reject(new Error('Request timeout')), 15000)
       );
 
-      const response = await Promise.race([
-        fetch(apiUrl, requestOptions),
-        timeoutPromise
-      ]);
+      let response;
+      try {
+        // Try direct API call
+        response = await Promise.race([
+          fetch(apiUrl, requestOptions),
+          timeoutPromise
+        ]);
+      } catch (corsError) {
+        console.log('Direct API failed, trying proxy...');
+        // Fallback to proxy
+        apiUrl = `/api/clarifai/v2/models/${MODEL_ID}/versions/${MODEL_VERSION_ID}/outputs`;
+        response = await Promise.race([
+          fetch(apiUrl, requestOptions),
+          timeoutPromise
+        ]);
+      }
 
       console.log('Clarifai API Response status:', response.status);
       
@@ -335,6 +401,9 @@ class App extends Component {
           // Display the face boxes
           this.displayFaceBoxes(faceBoxes);
           return;
+        } else if (result.status && result.status.code === 10000) {
+          console.log('API successful but no faces detected, using smart fallback');
+          throw new Error('No faces detected by API');
         }
       }
       
@@ -347,6 +416,27 @@ class App extends Component {
       // Fallback to our smart face detection algorithm
       await this.performFallbackDetection(imageUrl);
     }
+  }
+
+  waitForImageLoad = (imageUrl) => {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      img.onload = () => {
+        console.log('Image loaded successfully for API processing');
+        resolve();
+      };
+      img.onerror = () => {
+        console.log('Image load error, continuing anyway...');
+        resolve(); // Continue even if image fails to load with crossOrigin
+      };
+      img.src = imageUrl;
+      
+      // Timeout after 5 seconds
+      setTimeout(() => {
+        resolve();
+      }, 5000);
+    });
   }
 
   performFallbackDetection = async (imageUrl) => {
