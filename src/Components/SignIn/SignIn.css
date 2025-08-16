@@ -1,0 +1,192 @@
+.signin-container {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.05));
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 8px 32px rgba(31, 38, 135, 0.37);
+  border-radius: 15px;
+  transition: all 0.3s ease;
+  max-width: 400px;
+  width: 90%;
+  margin: 2rem auto;
+}
+
+.signin-container:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 40px rgba(31, 38, 135, 0.45);
+}
+
+.signin-form {
+  padding: 2rem;
+}
+
+.signin-title {
+  color: white;
+  text-align: center;
+  font-size: 2rem;
+  font-weight: 600;
+  margin-bottom: 2rem;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+}
+
+.form-group {
+  margin-bottom: 1.5rem;
+}
+
+.form-label {
+  display: block;
+  color: white;
+  font-size: 0.9rem;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+.form-input {
+  width: 100%;
+  padding: 0.8rem 1rem;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 8px;
+  color: white;
+  font-size: 0.95rem;
+  transition: all 0.3s ease;
+  backdrop-filter: blur(5px);
+  box-sizing: border-box;
+}
+
+.form-input::placeholder {
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.form-input:focus {
+  outline: none;
+  background: rgba(255, 255, 255, 0.15);
+  border-color: #3CA9D1;
+  box-shadow: 0 0 15px rgba(60, 169, 209, 0.3);
+  transform: scale(1.02);
+}
+
+.form-input:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.4);
+}
+
+.remember-me {
+  display: flex;
+  align-items: center;
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 0.85rem;
+  margin-bottom: 1.5rem;
+  cursor: pointer;
+  transition: color 0.3s ease;
+}
+
+.remember-me:hover {
+  color: white;
+}
+
+.remember-me input {
+  margin-right: 0.5rem;
+  transform: scale(1.1);
+}
+
+.signin-button {
+  width: 100%;
+  padding: 0.9rem;
+  background: linear-gradient(135deg, #3CA9D1, #00F260);
+  border: none;
+  border-radius: 8px;
+  color: white;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  box-shadow: 0 4px 15px rgba(60, 169, 209, 0.3);
+}
+
+.signin-button:hover {
+  background: linear-gradient(135deg, #00F260, #3CA9D1);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(60, 169, 209, 0.4);
+}
+
+.signin-button:active {
+  transform: translateY(0);
+}
+
+.form-links {
+  text-align: center;
+  margin-top: 1.5rem;
+}
+
+.form-link {
+  display: block;
+  color: rgba(255, 255, 255, 0.8);
+  text-decoration: none;
+  font-size: 0.85rem;
+  margin-bottom: 0.5rem;
+  transition: all 0.3s ease;
+}
+
+.form-link:hover {
+  color: #3CA9D1;
+  text-shadow: 0 0 10px rgba(60, 169, 209, 0.5);
+  transform: translateX(3px);
+}
+
+/* Responsive design */
+@media (max-width: 768px) {
+  .signin-container {
+    margin: 1rem;
+    width: calc(100% - 2rem);
+  }
+  
+  .signin-form {
+    padding: 1.5rem;
+  }
+  
+  .signin-title {
+    font-size: 1.5rem;
+  }
+}
+
+/* Eye Icon Password Toggle */
+.password-group {
+  position: relative;
+}
+
+.password-container {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.eye-container {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  cursor: pointer;
+  z-index: 10;
+  padding: 4px;
+  border-radius: 4px;
+  transition: all 0.2s ease;
+}
+
+.eye-container:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.eye-icon {
+  width: 20px;
+  height: 20px;
+  color: rgba(255, 255, 255, 0.7);
+  transition: all 0.2s ease;
+}
+
+.eye-container:hover .eye-icon {
+  color: #3CA9D1;
+  transform: scale(1.1);
+}
